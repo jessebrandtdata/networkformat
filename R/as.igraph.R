@@ -17,6 +17,7 @@
 #'   \code{randomForest} and \code{ranger} with multiple trees, the graph
 #'   contains disconnected components (one per tree), vertices named
 #'   \code{"<treenum>.<node>"}, and a \code{treenum} vertex/edge attribute.
+#'   A single-leaf tree (no split) is one isolated vertex.
 #'
 #' @examples
 #' if (requireNamespace("rpart", quietly = TRUE) &&

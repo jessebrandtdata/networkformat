@@ -9,6 +9,11 @@
 #' Node IDs are ranger's own 0-based \code{nodeID} values (the root is
 #' \code{0}), the same IDs \code{predict(type = "terminalNodes")} returns.
 #'
+#' A tree that is a single leaf (no split, common in imbalanced
+#' classification and for a constant response) contributes no rows.  When
+#' every requested tree is a single leaf the result is a zero-row data.frame
+#' with the usual columns.
+#'
 #' Unordered factor splits grown with
 #' \code{respect.unordered.factors = "partition"} have no numeric threshold:
 #' \code{split_point} is \code{NA} and \code{label} carries ranger's
@@ -16,6 +21,18 @@
 #' level positions (in the original level order) sent to the right child.
 #' The right edge reads \code{"<var> in <levels>"} and the left edge
 #' \code{"<var> not in <levels>"}.
+#'
+#' Every other split on a factor or character predictor (ordered factors,
+#' and unordered factors grown with \code{respect.unordered.factors =
+#' "ignore"} or \code{"order"}) is a threshold on level positions in
+#' \code{input_object$forest$covariate.levels[[<variable>]]}, which in
+#' \code{"order"} mode is ranger's own reordering of the levels, not
+#' \code{levels()} of the data.  \code{split_point} keeps ranger's
+#' threshold on those positions, and \code{label} names the levels that
+#' take each edge, comma-separated in \code{covariate.levels} order:
+#' \code{"<var> in b, d"} on the left edge and \code{"<var> in e, c, a"} on
+#' the right.  Numeric and logical predictors are labelled
+#' \code{"<var> <= <threshold>"} and \code{"<var> > <threshold>"}.
 #'
 #' @param input_object A \code{ranger} object fitted with
 #'   \code{write.forest = TRUE} (the default)
@@ -30,8 +47,12 @@
 #'     \item{to}{Child node ID (left or right child)}
 #'     \item{split_var}{Index of the split variable in
 #'       \code{input_object$forest$independent.variable.names}}
-#'     \item{split_point}{Split threshold: values \code{<=} go left
-#'       (\code{NA} for unordered factor partition splits)}
+#'     \item{split_point}{Split threshold, the double ranger stores (at
+#'       full precision): values \code{<=} go left.  For
+#'       factor and character predictors it is a position in
+#'       \code{input_object$forest$covariate.levels[[<variable>]]} (levels
+#'       at positions \code{<=} it go left; \code{label} names them).
+#'       \code{NA} for unordered factor partition splits}
 #'     \item{prediction}{Prediction at the child node (\code{NA} for
 #'       internal children): the class label for classification, the most
 #'       probable class for probability forests, the numeric value for
@@ -40,7 +61,8 @@
 #'     \item{treenum}{Tree number within the forest}
 #'     \item{split_var_name}{Name of the split variable}
 #'     \item{label}{Split rule for the edge, e.g.
-#'       \code{"Petal.Width <= 0.8"}}
+#'       \code{"Petal.Width <= 0.8"}, or for a factor threshold split the
+#'       levels taking the edge, e.g. \code{"f in b, d"}}
 #'   }
 #' @export
 #'
@@ -69,15 +91,20 @@ edgelist.ranger <- function(input_object, treenum = NULL, ...) {
     var <- rep(parents$split_var_name, 2L)
     point <- rep(parents$split_point, 2L)
     levels_right <- rep(parents$split_levels, 2L)
-    label <- ifelse(direction == "left",
-                    paste(var, "<=", point),
-                    paste(var, ">", point))
+    label <- as.character(ifelse(direction == "left",
+                                 paste(var, "<=", point),
+                                 paste(var, ">", point)))
     is_partition <- !is.na(levels_right)
     label[is_partition] <- ifelse(direction[is_partition] == "right",
                                   paste(var[is_partition], "in",
                                         levels_right[is_partition]),
                                   paste(var[is_partition], "not in",
                                         levels_right[is_partition]))
+    levels_taken <- ifelse(direction == "left",
+                           rep(parents$levels_left, 2L),
+                           rep(parents$levels_right, 2L))
+    is_factor <- !is.na(levels_taken)
+    label[is_factor] <- paste(var[is_factor], "in", levels_taken[is_factor])
 
     data.frame(
       from           = rep(parents$id, 2L),
@@ -86,7 +113,7 @@ edgelist.ranger <- function(input_object, treenum = NULL, ...) {
       split_point    = point,
       prediction     = nodes$prediction[match(child, nodes$id)],
       direction      = direction,
-      treenum        = tn,
+      treenum        = rep(tn, length(child)),
       split_var_name = var,
       label          = label,
       stringsAsFactors = FALSE
