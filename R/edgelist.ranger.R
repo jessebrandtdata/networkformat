@@ -9,6 +9,11 @@
 #' Node IDs are ranger's own 0-based \code{nodeID} values (the root is
 #' \code{0}), the same IDs \code{predict(type = "terminalNodes")} returns.
 #'
+#' A tree that is a single leaf (no split, common in imbalanced
+#' classification and for a constant response) contributes no rows.  When
+#' every requested tree is a single leaf the result is a zero-row data.frame
+#' with the usual columns.
+#'
 #' Unordered factor splits grown with
 #' \code{respect.unordered.factors = "partition"} have no numeric threshold:
 #' \code{split_point} is \code{NA} and \code{label} carries ranger's
@@ -69,9 +74,9 @@ edgelist.ranger <- function(input_object, treenum = NULL, ...) {
     var <- rep(parents$split_var_name, 2L)
     point <- rep(parents$split_point, 2L)
     levels_right <- rep(parents$split_levels, 2L)
-    label <- ifelse(direction == "left",
-                    paste(var, "<=", point),
-                    paste(var, ">", point))
+    label <- as.character(ifelse(direction == "left",
+                                 paste(var, "<=", point),
+                                 paste(var, ">", point)))
     is_partition <- !is.na(levels_right)
     label[is_partition] <- ifelse(direction[is_partition] == "right",
                                   paste(var[is_partition], "in",
@@ -86,7 +91,7 @@ edgelist.ranger <- function(input_object, treenum = NULL, ...) {
       split_point    = point,
       prediction     = nodes$prediction[match(child, nodes$id)],
       direction      = direction,
-      treenum        = tn,
+      treenum        = rep(tn, length(child)),
       split_var_name = var,
       label          = label,
       stringsAsFactors = FALSE

@@ -9,7 +9,9 @@
   value (class label or number); probability forests predict the most
   probable class and add `prob_<class>` node columns. The edgelist adds a
   `label` column with the split rule, which carries unordered-factor
-  partition splits verbatim (#18).
+  partition splits verbatim (#18). A single-leaf tree (no split) adds no
+  edges, one leaf row to the nodelist and one isolated vertex to the
+  graph.
 
 # networkformat 0.1.2
 

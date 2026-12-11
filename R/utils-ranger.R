@@ -56,14 +56,17 @@
 }
 
 # Builds one igraph from a forest's trees, naming vertices "treenum.node"
-# when more than one tree is requested.
+# when more than one tree is requested. A single-leaf tree becomes one
+# isolated vertex.
 .forest_igraph <- function(x, tree_indices) {
   edges <- edgelist(x, treenum = tree_indices)
   nodes <- nodelist(x, treenum = tree_indices)
   if (length(tree_indices) > 1L) {
-    edges$from <- paste0(edges$treenum, ".", edges$from)
-    edges$to   <- paste0(edges$treenum, ".", edges$to)
-    nodes$name <- paste0(nodes$treenum, ".", nodes$name)
+    # sprintf() keeps zero-length columns zero-length, so a forest of
+    # single-leaf trees yields an empty edge list
+    edges$from <- sprintf("%s.%s", edges$treenum, edges$from)
+    edges$to   <- sprintf("%s.%s", edges$treenum, edges$to)
+    nodes$name <- sprintf("%s.%s", nodes$treenum, nodes$name)
   }
   igraph::graph_from_data_frame(edges, directed = TRUE, vertices = nodes)
 }

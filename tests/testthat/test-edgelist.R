@@ -1286,3 +1286,52 @@ test_that("edgelist.ranger errors when the forest was not saved", {
                        write.forest = FALSE)
   expect_error(edgelist(rg), "write.forest")
 })
+
+test_that("edgelist.ranger returns no rows for single-leaf trees", {
+  skip_if_not_installed("ranger")
+
+  set.seed(7)
+  d <- data.frame(y = factor(c(rep("common", 58), rep("rare", 2))),
+                  x = rnorm(60))
+  rg <- ranger::ranger(y ~ x, d, num.trees = 30)
+  ti <- lapply(seq_len(30), function(tn) ranger::treeInfo(rg, tree = tn))
+  n_split <- vapply(ti, function(t) sum(!t$terminal), integer(1))
+  expect_true(any(n_split == 0L))
+  expect_true(any(n_split > 0L))
+
+  el <- edgelist(rg)
+
+  expect_equal(nrow(el), 2L * sum(n_split))
+  expect_false(any(el$treenum %in% which(n_split == 0L)))
+  for (tn in which(n_split > 0L)) {
+    one <- edgelist(rg, treenum = tn)
+    part <- el[el$treenum == tn, , drop = FALSE]
+    rownames(part) <- NULL
+    expect_equal(part, one)
+    parents <- ti[[tn]][!ti[[tn]]$terminal, ]
+    expect_setequal(paste(one$from, one$to),
+                    paste(rep(parents$nodeID, 2L),
+                          c(parents$leftChild, parents$rightChild)))
+  }
+})
+
+test_that("edgelist.ranger on only single-leaf trees has the usual columns", {
+  skip_if_not_installed("ranger")
+
+  set.seed(7)
+  d <- data.frame(y = c(rep(1, 30), rnorm(30)), x = rnorm(60))
+  rg_split <- ranger::ranger(y ~ x, d, num.trees = 2)
+  rg_leaf <- ranger::ranger(y ~ x, d[1:30, ], num.trees = 3)
+  expect_true(all(vapply(1:3, function(tn) {
+    nrow(ranger::treeInfo(rg_leaf, tree = tn)) == 1L
+  }, logical(1))))
+
+  reference <- edgelist(rg_split)
+  el <- edgelist(rg_leaf)
+
+  expect_s3_class(el, "data.frame")
+  expect_equal(nrow(el), 0L)
+  expect_identical(names(el), names(reference))
+  expect_identical(lapply(el, class), lapply(reference, class))
+  expect_equal(nrow(edgelist(rg_leaf, treenum = 2)), 0L)
+})

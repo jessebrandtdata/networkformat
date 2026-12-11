@@ -47,6 +47,11 @@ split rule, so code written for one engine works with the other.
 Node IDs are ranger's own 0-based \code{nodeID} values (the root is
 \code{0}), the same IDs \code{predict(type = "terminalNodes")} returns.
 
+A tree that is a single leaf (no split, common in imbalanced
+classification and for a constant response) contributes no rows.  When
+every requested tree is a single leaf the result is a zero-row data.frame
+with the usual columns.
+
 Unordered factor splits grown with
 \code{respect.unordered.factors = "partition"} have no numeric threshold:
 \code{split_point} is \code{NA} and \code{label} carries ranger's

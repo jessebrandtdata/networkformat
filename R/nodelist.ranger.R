@@ -4,6 +4,7 @@
 #' forest via \code{ranger::treeInfo()}.  The columns match
 #' \code{\link{nodelist.randomForest}}.  Node IDs match the
 #' \code{from}/\code{to} values produced by \code{\link{edgelist.ranger}}.
+#' A single-leaf tree (no split) contributes its one leaf row.
 #'
 #' @inheritParams edgelist.ranger
 #'

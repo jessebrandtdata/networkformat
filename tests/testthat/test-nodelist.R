@@ -1356,3 +1356,34 @@ test_that("nodelist.ranger probability forests predict the most probable class",
   expect_true(all(paste0("prob_", levels(iris$Species)) %in% names(nl)))
   expect_equal(nl$prob_setosa, ti$pred.setosa)
 })
+
+test_that("nodelist.ranger covers every node of forests with single-leaf trees", {
+  skip_if_not_installed("ranger")
+
+  set.seed(7)
+  d <- data.frame(y = factor(c(rep("common", 58), rep("rare", 2))),
+                  x = rnorm(60))
+  rg <- ranger::ranger(y ~ x, d, num.trees = 30)
+  ti <- lapply(seq_len(30), function(tn) ranger::treeInfo(rg, tree = tn))
+  n_nodes <- vapply(ti, nrow, integer(1))
+  expect_true(any(n_nodes == 1L))
+  expect_true(any(n_nodes > 1L))
+
+  nl <- nodelist(rg)
+  expect_equal(paste(nl$treenum, nl$name),
+               unlist(lapply(seq_len(30), function(tn) {
+                 paste(tn, ti[[tn]]$nodeID)
+               })))
+  terminal <- predict(rg, d, type = "terminalNodes")$predictions
+  for (tn in which(n_nodes == 1L)) {
+    expect_true(all(terminal[, tn] == 0))
+    expect_true(nl$is_leaf[nl$treenum == tn])
+  }
+
+  rg_leaf <- ranger::ranger(y ~ x, data.frame(y = rep(1, 30), x = rnorm(30)),
+                            num.trees = 3)
+  nl_leaf <- nodelist(rg_leaf)
+  expect_equal(nrow(nl_leaf), 3L)
+  expect_equal(nl_leaf$treenum, 1:3)
+  expect_true(all(nl_leaf$is_leaf))
+})
