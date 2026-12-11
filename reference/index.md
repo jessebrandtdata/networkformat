@@ -13,12 +13,14 @@ The main generic functions exported by networkformat.
   : Extract Node List from Various Objects
 - [`as.igraph(`*`<tree>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as.igraph.md)
   [`as.igraph(`*`<randomForest>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as.igraph.md)
+  [`as.igraph(`*`<ranger>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as.igraph.md)
   [`as.igraph(`*`<rpart>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as.igraph.md)
   [`as.igraph(`*`<xgb.Booster>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as.igraph.md)
   [`as.igraph(`*`<gbm>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as.igraph.md)
   : Convert to igraph
 - [`as_tbl_graph(`*`<tree>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as_tbl_graph.md)
   [`as_tbl_graph(`*`<randomForest>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as_tbl_graph.md)
+  [`as_tbl_graph(`*`<ranger>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as_tbl_graph.md)
   [`as_tbl_graph(`*`<rpart>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as_tbl_graph.md)
   [`as_tbl_graph(`*`<xgb.Booster>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as_tbl_graph.md)
   [`as_tbl_graph(`*`<gbm>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/as_tbl_graph.md)
@@ -63,6 +65,10 @@ Methods for tree-based machine learning models.
   : Extract Edgelist from RandomForest Model
 - [`nodelist(`*`<randomForest>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/nodelist.randomForest.md)
   : Extract Node List from RandomForest Model
+- [`edgelist(`*`<ranger>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/edgelist.ranger.md)
+  : Extract Edgelist from a ranger Forest
+- [`nodelist(`*`<ranger>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/nodelist.ranger.md)
+  : Extract Node List from a ranger Forest
 - [`edgelist(`*`<xgb.Booster>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/edgelist.xgb.Booster.md)
   : Extract Edgelist from XGBoost Model
 - [`nodelist(`*`<xgb.Booster>`*`)`](https://jessebrandtdata.github.io/networkformat/reference/nodelist.xgb.Booster.md)

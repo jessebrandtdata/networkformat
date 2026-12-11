@@ -18,6 +18,9 @@ as_tbl_graph(x, ...)
 # S3 method for class 'randomForest'
 as_tbl_graph(x, treenum = NULL, ...)
 
+# S3 method for class 'ranger'
+as_tbl_graph(x, treenum = NULL, ...)
+
 # S3 method for class 'rpart'
 as_tbl_graph(x, ...)
 
@@ -32,8 +35,8 @@ as_tbl_graph(x, treenum = NULL, ...)
 
 - x:
 
-  An object to convert (currently `tree`, `randomForest`, `rpart`,
-  `xgb.Booster`, or `gbm`).
+  An object to convert (currently `tree`, `randomForest`, `ranger`,
+  `rpart`, `xgb.Booster`, or `gbm`).
 
 - ...:
 

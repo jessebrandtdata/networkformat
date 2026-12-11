@@ -21,6 +21,9 @@ as.igraph(x, ...)
 # S3 method for class 'randomForest'
 as.igraph(x, treenum = NULL, ...)
 
+# S3 method for class 'ranger'
+as.igraph(x, treenum = NULL, ...)
+
 # S3 method for class 'rpart'
 as.igraph(x, ...)
 
@@ -35,8 +38,8 @@ as.igraph(x, treenum = NULL, ...)
 
 - x:
 
-  An object to convert (`tree`, `randomForest`, `rpart`, `xgb.Booster`,
-  or `gbm`).
+  An object to convert (`tree`, `randomForest`, `ranger`, `rpart`,
+  `xgb.Booster`, or `gbm`).
 
 - ...:
 
@@ -51,9 +54,9 @@ as.igraph(x, treenum = NULL, ...)
 ## Value
 
 An [`igraph`](https://r.igraph.org/reference/aaa-igraph-package.html)
-object. For `randomForest` with multiple trees, the graph contains
-disconnected components (one per tree) and a `treenum` vertex/edge
-attribute.
+object. For `randomForest` and `ranger` with multiple trees, the graph
+contains disconnected components (one per tree), vertices named
+`"<treenum>.<node>"`, and a `treenum` vertex/edge attribute.
 
 ## Examples
 

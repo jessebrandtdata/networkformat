@@ -1,6 +1,27 @@
 # Changelog
 
+## networkformat (development version)
+
+### Features
+
+- `ranger` forests are supported:
+  [`edgelist()`](https://jessebrandtdata.github.io/networkformat/reference/edgelist.md),
+  [`nodelist()`](https://jessebrandtdata.github.io/networkformat/reference/nodelist.md),
+  [`as.igraph()`](https://jessebrandtdata.github.io/networkformat/reference/as.igraph.md)
+  and
+  [`as_tbl_graph()`](https://jessebrandtdata.github.io/networkformat/reference/as_tbl_graph.md)
+  methods with the same `treenum` argument, output columns and
+  `"<treenum>.<node>"` vertex naming as the `randomForest` methods. Node
+  IDs are ranger’s 0-based `nodeID`. Predictions keep ranger’s value
+  (class label or number); probability forests predict the most probable
+  class and add `prob_<class>` node columns. The edgelist adds a `label`
+  column with the split rule, which carries unordered-factor partition
+  splits verbatim
+  ([\#18](https://github.com/jessebrandtdata/networkformat/issues/18)).
+
 ## networkformat 0.1.2
+
+CRAN release: 2026-10-16
 
 ### CRAN resubmission
 
