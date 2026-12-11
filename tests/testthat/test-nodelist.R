@@ -1327,6 +1327,45 @@ test_that("nodelist.ranger labels leaves with the prediction and splits with the
                       round(internal$split_point, 2)))
 })
 
+test_that("nodelist.ranger labels a factor threshold split with the variable name", {
+  skip_if_not_installed("ranger")
+
+  set.seed(2)
+  d <- data.frame(f = factor(sample(letters[1:5], 200, TRUE)),
+                  x = stats::rnorm(200))
+  d$y <- c(a = 5, b = 1, c = 4, d = 2, e = 3)[as.character(d$f)] + d$x
+  rg <- ranger::ranger(y ~ ., d, num.trees = 1, max.depth = 3,
+                       respect.unordered.factors = "order")
+  ti <- ranger::treeInfo(rg, 1)
+  nl <- nodelist(rg)
+  fac <- !ti$terminal & ti$splitvarName %in% "f"
+  num <- !ti$terminal & ti$splitvarName %in% "x"
+  expect_true(any(fac))
+  expect_true(any(num))
+
+  expect_equal(nl$label[fac], rep("f", sum(fac)))
+  expect_equal(nl$split_point[fac], ti$splitval[fac])
+  expect_equal(nl$label[num], paste0("x\n<= ", round(ti$splitval[num], 2)))
+})
+
+test_that("nodelist.ranger labels a partition split with the variable name", {
+  skip_if_not_installed("ranger")
+
+  set.seed(3)
+  d <- data.frame(f = factor(sample(letters[1:5], 200, TRUE)),
+                  x = stats::rnorm(200))
+  d$y <- stats::rnorm(200) + 3 * (d$f %in% c("a", "c"))
+  rg <- ranger::ranger(y ~ ., data = d, num.trees = 1, max.depth = 2,
+                       respect.unordered.factors = "partition")
+  ti <- ranger::treeInfo(rg, 1)
+  nl <- nodelist(rg)
+  fac <- !ti$terminal & ti$splitvarName %in% "f"
+  expect_true(any(fac))
+
+  expect_equal(nl$label[fac], rep("f", sum(fac)))
+  expect_true(all(is.na(nl$split_point[fac])))
+})
+
 test_that("nodelist.ranger regression leaves are numeric", {
   skip_if_not_installed("ranger")
 

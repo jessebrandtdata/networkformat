@@ -1272,6 +1272,118 @@ test_that("edgelist.ranger carries partition splits verbatim in label", {
   expect_false(anyNA(num$split_point))
 })
 
+test_that("edgelist.ranger names the levels each edge takes on an ordered-mode factor split", {
+  skip_if_not_installed("ranger")
+
+  set.seed(1)
+  d <- data.frame(f = factor(sample(letters[1:5], 200, TRUE)))
+  d$y <- c(a = 5, b = 1, c = 4, d = 2, e = 3)[as.character(d$f)] +
+    stats::rnorm(200, sd = .1)
+  rg <- ranger::ranger(y ~ f, d, num.trees = 1, max.depth = 1,
+                       respect.unordered.factors = "order")
+  ti <- ranger::treeInfo(rg, 1)
+  el <- edgelist(rg)
+  leaf <- predict(rg, d, type = "terminalNodes")$predictions[, 1]
+  left_child <- ti$leftChild[ti$nodeID == 0]
+  levels_left <- unique(as.character(d$f[leaf == left_child]))
+  levels_right <- unique(as.character(d$f[leaf != left_child]))
+  label_levels <- function(lab) strsplit(sub("^f in ", "", lab), ", ")[[1]]
+
+  expect_setequal(label_levels(el$label[el$direction == "left"]), levels_left)
+  expect_setequal(label_levels(el$label[el$direction == "right"]),
+                  levels_right)
+  expect_match(el$label, "^f in ")
+})
+
+# Walks each row of `data` down tree `tn` using only the edge list and the
+# row's own values; returns the 0-based leaf ID reached per row.
+route_by_edgelist <- function(el, data, tn) {
+  edges <- el[el$treenum == tn, , drop = FALSE]
+  takes_edge <- function(edge, value, column) {
+    var <- edge$split_var_name
+    lab <- edge$label
+    if (is.na(edge$split_point)) {
+      # Partition split: label lists level positions in levels(column)
+      pos <- as.integer(strsplit(sub("^.* in ", "", lab), ",")[[1]])
+      in_set <- match(as.character(value), levels(factor(column))) %in% pos
+      return(if (startsWith(lab, paste(var, "not in"))) !in_set else in_set)
+    }
+    if (startsWith(lab, paste(var, "in "))) {
+      lvls <- strsplit(sub(paste0("^", var, " in "), "", lab), ", ")[[1]]
+      return(as.character(value) %in% lvls)
+    }
+    x <- if (is.logical(column)) as.numeric(value) else
+      if (is.numeric(column)) value else
+        match(as.character(value), levels(factor(column)))
+    if (startsWith(lab, paste(var, "<="))) x <= edge$split_point
+    else x > edge$split_point
+  }
+  vapply(seq_len(nrow(data)), function(i) {
+    node <- 0
+    repeat {
+      out <- edges[edges$from == node, , drop = FALSE]
+      if (nrow(out) == 0L) return(node)
+      taken <- vapply(seq_len(nrow(out)), function(k) {
+        column <- data[[out$split_var_name[k]]]
+        takes_edge(out[k, ], column[i], column)
+      }, logical(1))
+      if (sum(taken) != 1L) return(NA_real_)
+      node <- out$to[taken]
+    }
+  }, numeric(1))
+}
+
+test_that("edgelist.ranger routes every row to ranger's terminal node", {
+  skip_if_not_installed("ranger")
+
+  set.seed(2)
+  n <- 300
+  d <- data.frame(
+    num = stats::rnorm(n),
+    uf  = factor(sample(c("p", "q", "r", "s"), n, TRUE)),
+    of  = factor(sample(c("lo", "mid", "hi"), n, TRUE),
+                 levels = c("lo", "mid", "hi"), ordered = TRUE),
+    ch  = sample(c("u", "v", "w"), n, TRUE),
+    lg  = sample(c(TRUE, FALSE), n, TRUE),
+    stringsAsFactors = FALSE
+  )
+  d$y <- d$num + c(p = 2, q = -1, r = 0, s = 3)[as.character(d$uf)] +
+    as.integer(d$of) + c(u = 1, v = -2, w = 0)[d$ch] + d$lg +
+    stats::rnorm(n, sd = .3)
+
+  for (mode in c("ignore", "order", "partition")) {
+    rg <- ranger::ranger(y ~ ., data = d, num.trees = 5, max.depth = 4,
+                         respect.unordered.factors = mode, seed = 1)
+    el <- edgelist(rg)
+    expect_true(all(c("num", "uf", "of", "ch", "lg") %in% el$split_var_name),
+                info = mode)
+    terminal <- predict(rg, d, type = "terminalNodes")$predictions
+    for (tn in seq_len(rg$num.trees)) {
+      expect_equal(route_by_edgelist(el, d, tn), terminal[, tn],
+                   info = paste(mode, "tree", tn))
+    }
+  }
+})
+
+test_that("edgelist.ranger split_point is treeInfo's splitval on factor threshold splits", {
+  skip_if_not_installed("ranger")
+
+  set.seed(2)
+  d <- data.frame(f = factor(sample(letters[1:5], 200, TRUE)),
+                  x = stats::rnorm(200))
+  d$y <- c(a = 5, b = 1, c = 4, d = 2, e = 3)[as.character(d$f)] + d$x
+  rg <- ranger::ranger(y ~ ., d, num.trees = 2, max.depth = 3,
+                       respect.unordered.factors = "order")
+  el <- edgelist(rg)
+  fac <- el[el$split_var_name == "f", ]
+  expect_gt(nrow(fac), 0L)
+  splitval <- unlist(lapply(seq_len(nrow(fac)), function(i) {
+    ti <- ranger::treeInfo(rg, fac$treenum[i])
+    ti$splitval[ti$nodeID == fac$from[i]]
+  }))
+  expect_equal(fac$split_point, splitval)
+})
+
 test_that("edgelist.ranger validates treenum", {
   skip_if_not_installed("ranger")
 

@@ -1,6 +1,9 @@
 # Returns one tree of a ranger forest as a data.frame with one row per node:
-# id, left, right, split_var, split_var_name, split_point, split_levels,
-# is_leaf, prediction, and prob_<class> columns for probability forests.
+# id, left, right, split_var, split_var_name, split_point, split_levels
+# (partition splits: level positions sent right), levels_left and
+# levels_right (threshold splits on factor or character predictors: the
+# level names taking each branch, in covariate.levels order), is_leaf,
+# prediction, and prob_<class> columns for probability forests.
 .ranger_tree <- function(x, tn) {
   if (!requireNamespace("ranger", quietly = TRUE)) {
     stop("Package 'ranger' is required. Install it with install.packages('ranger').")
@@ -22,6 +25,19 @@
   split_point <- suppressWarnings(as.numeric(split_raw))
   split_point[is_partition] <- NA_real_
   split_levels <- ifelse(is_partition, split_raw, NA_character_)
+
+  # Threshold splits on factor and character predictors: ranger splits on
+  # positions in covariate.levels, levels at positions <= splitval go left
+  levels_left <- rep(NA_character_, nrow(ti))
+  levels_right <- rep(NA_character_, nrow(ti))
+  cov_levels <- x$forest$covariate.levels
+  for (i in which(!is_leaf & !is_partition)) {
+    lv <- cov_levels[[ti$splitvarName[i]]]
+    if (is.null(lv)) next
+    n_left <- floor(split_point[i])
+    levels_left[i] <- paste(lv[seq_len(n_left)], collapse = ", ")
+    levels_right[i] <- paste(lv[-seq_len(n_left)], collapse = ", ")
+  }
 
   prob_cols <- grep("^pred\\.", names(ti), value = TRUE)
   prob <- NULL
@@ -47,6 +63,8 @@
     split_var_name = ti$splitvarName,
     split_point    = split_point,
     split_levels   = split_levels,
+    levels_left    = levels_left,
+    levels_right   = levels_right,
     is_leaf        = is_leaf,
     prediction     = prediction,
     stringsAsFactors = FALSE

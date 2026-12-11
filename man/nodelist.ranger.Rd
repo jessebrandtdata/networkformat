@@ -29,15 +29,19 @@ A data.frame with one row per node (across all trees) and the
     \item{split_var_name}{Name of the split variable (\code{NA} for
       leaves)}
     \item{split_point}{Split threshold (\code{NA} for leaves and for
-      unordered factor partition splits)}
+      unordered factor partition splits).  For factor and character
+      predictors it is a position in
+      \code{input_object$forest$covariate.levels[[<variable>]]}; see
+      \code{\link{edgelist.ranger}}}
     \item{prediction}{Leaf prediction: the class label for
       classification, the most probable class for probability forests,
       the numeric value for regression (\code{NA} for internal nodes
       and for survival forests)}
     \item{treenum}{Integer identifying which tree the node belongs to}
     \item{label}{Display label: \code{"<var>\\n<= <threshold>"} for
-      numeric splits, the variable name for partition splits, the
-      prediction for leaves}
+      numeric and logical splits, the variable name for splits on
+      factor and character predictors (the edge labels name the
+      levels), the prediction for leaves}
     \item{prob_*}{(probability forests only) Class probability at each
       leaf, one column per class}
   }

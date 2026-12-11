@@ -9,7 +9,12 @@
   value (class label or number); probability forests predict the most
   probable class and add `prob_<class>` node columns. The edgelist adds a
   `label` column with the split rule, which carries unordered-factor
-  partition splits verbatim (#18). A single-leaf tree (no split) adds no
+  partition splits verbatim (#18) and names the levels taking each edge
+  for threshold splits on factor and character predictors (`"f in b, d"`),
+  in the level order ranger splits on (`forest$covariate.levels`, which
+  `respect.unordered.factors = "order"` reorders); `split_point` keeps
+  ranger's threshold on those level positions, and the nodelist labels
+  those split nodes with the variable name. A single-leaf tree (no split) adds no
   edges, one leaf row to the nodelist and one isolated vertex to the
   graph.
 
