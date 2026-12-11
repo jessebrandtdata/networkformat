@@ -22,8 +22,14 @@
   is_partition <- !is_leaf & !x$forest$is.ordered[pmax(split_var, 1)]
   is_partition[is.na(is_partition)] <- FALSE
   split_raw <- as.character(ti$splitval)
-  split_point <- suppressWarnings(as.numeric(split_raw))
-  split_point[is_partition] <- NA_real_
+  # The stored double, at full precision: treeInfo() turns splitval into
+  # strings when the tree has partition splits
+  split_point <- if (is.numeric(ti$splitval)) {
+    as.numeric(ti$splitval)
+  } else {
+    as.numeric(x$forest$split.values[[tn]][ti$nodeID + 1L])
+  }
+  split_point[is_leaf | is_partition] <- NA_real_
   split_levels <- ifelse(is_partition, split_raw, NA_character_)
 
   # Threshold splits on factor and character predictors: ranger splits on
@@ -46,7 +52,12 @@
     if (is.factor(prediction)) prediction <- as.character(prediction)
   } else if (length(prob_cols) > 0L) {
     prob <- as.matrix(ti[, prob_cols, drop = FALSE])
-    classes <- sub("^pred\\.", "", prob_cols)
+    # treeInfo() orders the pred.* columns as levels[sort(class.values)] and
+    # data.frame() mangles their names, so the labels come from the forest
+    classes <- x$forest$levels[sort(x$forest$class.values)]
+    if (length(classes) != length(prob_cols)) {
+      classes <- sub("^pred\\.", "", prob_cols)
+    }
     prediction <- rep(NA_character_, nrow(ti))
     prediction[is_leaf] <- classes[max.col(prob[is_leaf, , drop = FALSE],
                                            ties.method = "first")]
@@ -69,7 +80,9 @@
     prediction     = prediction,
     stringsAsFactors = FALSE
   )
-  if (!is.null(prob)) out <- cbind(out, as.data.frame(prob))
+  if (!is.null(prob)) {
+    out <- cbind(out, as.data.frame(prob, optional = TRUE))
+  }
   out
 }
 

@@ -7,7 +7,9 @@
   columns and `"<treenum>.<node>"` vertex naming as the `randomForest`
   methods. Node IDs are ranger's 0-based `nodeID`. Predictions keep ranger's
   value (class label or number); probability forests predict the most
-  probable class and add `prob_<class>` node columns. The edgelist adds a
+  probable class and add `prob_<class>` node columns named with the class
+  labels as they are (`prob_a b` for class `"a b"`). `split_point` is the
+  threshold ranger stores, at full precision. The edgelist adds a
   `label` column with the split rule, which carries unordered-factor
   partition splits verbatim (#18) and names the levels taking each edge
   for threshold splits on factor and character predictors (`"f in b, d"`),

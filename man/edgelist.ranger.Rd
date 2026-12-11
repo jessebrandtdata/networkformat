@@ -23,7 +23,8 @@ A data.frame with the following columns:
     \item{to}{Child node ID (left or right child)}
     \item{split_var}{Index of the split variable in
       \code{input_object$forest$independent.variable.names}}
-    \item{split_point}{Split threshold: values \code{<=} go left.  For
+    \item{split_point}{Split threshold, the double ranger stores (at
+      full precision): values \code{<=} go left.  For
       factor and character predictors it is a position in
       \code{input_object$forest$covariate.levels[[<variable>]]} (levels
       at positions \code{<=} it go left; \code{label} names them).

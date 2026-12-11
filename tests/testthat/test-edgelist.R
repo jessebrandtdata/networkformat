@@ -1447,3 +1447,72 @@ test_that("edgelist.ranger on only single-leaf trees has the usual columns", {
   expect_identical(lapply(el, class), lapply(reference, class))
   expect_equal(nrow(edgelist(rg_leaf, treenum = 2)), 0L)
 })
+
+test_that("edgelist.ranger probability forest predicts the most probable class", {
+  skip_if_not_installed("ranger")
+
+  set.seed(12)
+  rg <- ranger::ranger(Species ~ ., data = iris, num.trees = 2, max.depth = 2,
+                       probability = TRUE, replace = FALSE,
+                       sample.fraction = 1)
+  el <- edgelist(rg)
+  terminal <- predict(rg, iris, type = "terminalNodes")$predictions
+  checked <- 0L
+
+  for (tn in 1:2) {
+    ti <- ranger::treeInfo(rg, tn)
+    et <- el[el$treenum == tn, ]
+    to_leaf <- ti$terminal[match(et$to, ti$nodeID)]
+    expect_true(all(is.na(et$prediction[!to_leaf])))
+    for (i in which(to_leaf)) {
+      counts <- table(iris$Species[terminal[, tn] == et$to[i]])
+      expect_true(et$prediction[i] %in% names(counts)[counts == max(counts)])
+      checked <- checked + 1L
+    }
+  }
+  expect_gt(checked, 0L)
+})
+
+test_that("edgelist.ranger probability forest predictions carry the real class labels", {
+  skip_if_not_installed("ranger")
+
+  set.seed(5)
+  y <- factor(sample(c("c-d", "a b", "1x"), 150, TRUE),
+              levels = c("c-d", "a b", "1x"))
+  d <- data.frame(y = y, x = stats::rnorm(150), z = stats::rnorm(150))
+  rp <- ranger::ranger(y ~ ., d, num.trees = 3, max.depth = 3,
+                       probability = TRUE, replace = FALSE,
+                       sample.fraction = 1)
+  el <- edgelist(rp)
+  terminal <- predict(rp, d, type = "terminalNodes")$predictions
+  checked <- 0L
+
+  for (tn in 1:3) {
+    ti <- ranger::treeInfo(rp, tn)
+    et <- el[el$treenum == tn, ]
+    to_leaf <- ti$terminal[match(et$to, ti$nodeID)]
+    for (i in which(to_leaf)) {
+      counts <- table(d$y[terminal[, tn] == et$to[i]])
+      expect_true(et$prediction[i] %in% names(counts)[counts == max(counts)])
+      checked <- checked + 1L
+    }
+  }
+  expect_gt(checked, 0L)
+  expect_true(all(el$prediction[!is.na(el$prediction)] %in% levels(d$y)))
+})
+
+test_that("edgelist.ranger split_point is the stored numeric threshold", {
+  skip_if_not_installed("ranger")
+
+  set.seed(21)
+  d <- data.frame(x = stats::rnorm(300), z = stats::runif(300))
+  d$y <- d$x + d$z + stats::rnorm(300)
+  rg <- ranger::ranger(y ~ ., d, num.trees = 5, max.depth = 4)
+  el <- edgelist(rg)
+
+  for (tn in 1:5) {
+    ti <- ranger::treeInfo(rg, tn)
+    et <- el[el$treenum == tn, ]
+    expect_identical(et$split_point, ti$splitval[match(et$from, ti$nodeID)])
+  }
+})
