@@ -28,18 +28,27 @@ A data.frame with one row per node (across all trees) and the
       (\code{NA} for leaves)}
     \item{split_var_name}{Name of the split variable (\code{NA} for
       leaves)}
-    \item{split_point}{Split threshold (\code{NA} for leaves and for
-      unordered factor partition splits)}
+    \item{split_point}{Split threshold, the double ranger stores at
+      full precision (\code{NA} for leaves and for
+      unordered factor partition splits).  For factor and character
+      predictors it is a position in
+      \code{input_object$forest$covariate.levels[[<variable>]]}; see
+      \code{\link{edgelist.ranger}}}
     \item{prediction}{Leaf prediction: the class label for
       classification, the most probable class for probability forests,
       the numeric value for regression (\code{NA} for internal nodes
       and for survival forests)}
     \item{treenum}{Integer identifying which tree the node belongs to}
     \item{label}{Display label: \code{"<var>\\n<= <threshold>"} for
-      numeric splits, the variable name for partition splits, the
-      prediction for leaves}
+      numeric and logical splits, the variable name for splits on
+      factor and character predictors (the edge labels name the
+      levels), the prediction for leaves}
     \item{prob_*}{(probability forests only) Class probability at each
-      leaf, one column per class}
+      leaf, one column per class, named \code{"prob_"} followed by the
+      class label as it appears in \code{levels()} of the response
+      (\code{"prob_a b"} for class \code{"a b"}; select such columns
+      with \code{[[}).  \code{prediction} is the class with the highest
+      probability, the first column on ties}
   }
 }
 \description{
@@ -47,6 +56,7 @@ Extracts node-level attributes from the trees of a \code{ranger} random
 forest via \code{ranger::treeInfo()}.  The columns match
 \code{\link{nodelist.randomForest}}.  Node IDs match the
 \code{from}/\code{to} values produced by \code{\link{edgelist.ranger}}.
+A single-leaf tree (no split) contributes its one leaf row.
 }
 \examples{
 if (requireNamespace("ranger", quietly = TRUE)) {

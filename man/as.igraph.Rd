@@ -38,6 +38,7 @@ An \code{\link[igraph]{igraph}} object.  For
   \code{randomForest} and \code{ranger} with multiple trees, the graph
   contains disconnected components (one per tree), vertices named
   \code{"<treenum>.<node>"}, and a \code{treenum} vertex/edge attribute.
+  A single-leaf tree (no split) is one isolated vertex.
 }
 \description{
 S3 methods for converting tree-based model objects into

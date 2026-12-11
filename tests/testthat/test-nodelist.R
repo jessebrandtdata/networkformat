@@ -1327,6 +1327,45 @@ test_that("nodelist.ranger labels leaves with the prediction and splits with the
                       round(internal$split_point, 2)))
 })
 
+test_that("nodelist.ranger labels a factor threshold split with the variable name", {
+  skip_if_not_installed("ranger")
+
+  set.seed(2)
+  d <- data.frame(f = factor(sample(letters[1:5], 200, TRUE)),
+                  x = stats::rnorm(200))
+  d$y <- c(a = 5, b = 1, c = 4, d = 2, e = 3)[as.character(d$f)] + d$x
+  rg <- ranger::ranger(y ~ ., d, num.trees = 1, max.depth = 3,
+                       respect.unordered.factors = "order")
+  ti <- ranger::treeInfo(rg, 1)
+  nl <- nodelist(rg)
+  fac <- !ti$terminal & ti$splitvarName %in% "f"
+  num <- !ti$terminal & ti$splitvarName %in% "x"
+  expect_true(any(fac))
+  expect_true(any(num))
+
+  expect_equal(nl$label[fac], rep("f", sum(fac)))
+  expect_equal(nl$split_point[fac], ti$splitval[fac])
+  expect_equal(nl$label[num], paste0("x\n<= ", round(ti$splitval[num], 2)))
+})
+
+test_that("nodelist.ranger labels a partition split with the variable name", {
+  skip_if_not_installed("ranger")
+
+  set.seed(3)
+  d <- data.frame(f = factor(sample(letters[1:5], 200, TRUE)),
+                  x = stats::rnorm(200))
+  d$y <- stats::rnorm(200) + 3 * (d$f %in% c("a", "c"))
+  rg <- ranger::ranger(y ~ ., data = d, num.trees = 1, max.depth = 2,
+                       respect.unordered.factors = "partition")
+  ti <- ranger::treeInfo(rg, 1)
+  nl <- nodelist(rg)
+  fac <- !ti$terminal & ti$splitvarName %in% "f"
+  expect_true(any(fac))
+
+  expect_equal(nl$label[fac], rep("f", sum(fac)))
+  expect_true(all(is.na(nl$split_point[fac])))
+})
+
 test_that("nodelist.ranger regression leaves are numeric", {
   skip_if_not_installed("ranger")
 
@@ -1355,4 +1394,162 @@ test_that("nodelist.ranger probability forests predict the most probable class",
                                             ties.method = "first")])
   expect_true(all(paste0("prob_", levels(iris$Species)) %in% names(nl)))
   expect_equal(nl$prob_setosa, ti$pred.setosa)
+})
+
+test_that("nodelist.ranger covers every node of forests with single-leaf trees", {
+  skip_if_not_installed("ranger")
+
+  set.seed(7)
+  d <- data.frame(y = factor(c(rep("common", 58), rep("rare", 2))),
+                  x = rnorm(60))
+  rg <- ranger::ranger(y ~ x, d, num.trees = 30)
+  ti <- lapply(seq_len(30), function(tn) ranger::treeInfo(rg, tree = tn))
+  n_nodes <- vapply(ti, nrow, integer(1))
+  expect_true(any(n_nodes == 1L))
+  expect_true(any(n_nodes > 1L))
+
+  nl <- nodelist(rg)
+  expect_equal(paste(nl$treenum, nl$name),
+               unlist(lapply(seq_len(30), function(tn) {
+                 paste(tn, ti[[tn]]$nodeID)
+               })))
+  terminal <- predict(rg, d, type = "terminalNodes")$predictions
+  for (tn in which(n_nodes == 1L)) {
+    expect_true(all(terminal[, tn] == 0))
+    expect_true(nl$is_leaf[nl$treenum == tn])
+  }
+
+  rg_leaf <- ranger::ranger(y ~ x, data.frame(y = rep(1, 30), x = rnorm(30)),
+                            num.trees = 3)
+  nl_leaf <- nodelist(rg_leaf)
+  expect_equal(nrow(nl_leaf), 3L)
+  expect_equal(nl_leaf$treenum, 1:3)
+  expect_true(all(nl_leaf$is_leaf))
+})
+
+# Probability forest on non-syntactic class names, level order not
+# alphabetical. Every row is in every tree, so a leaf's class probability
+# is the share of that class among the rows the leaf holds.
+ranger_prob_fixture <- function() {
+  set.seed(5)
+  y <- factor(sample(c("c-d", "a b", "1x"), 150, TRUE),
+              levels = c("c-d", "a b", "1x"))
+  d <- data.frame(y = y, x = stats::rnorm(150), z = stats::rnorm(150))
+  rp <- ranger::ranger(y ~ ., d, num.trees = 3, max.depth = 3,
+                       probability = TRUE, replace = FALSE,
+                       sample.fraction = 1)
+  list(d = d, rp = rp)
+}
+
+test_that("nodelist.ranger probability forests keep non-syntactic class names", {
+  skip_if_not_installed("ranger")
+
+  fx <- ranger_prob_fixture()
+  d <- fx$d
+  nl <- nodelist(fx$rp)
+  leaf <- nl$is_leaf
+
+  expect_true(all(nl$prediction[leaf] %in% levels(d$y)))
+  prob_cols <- grep("^prob_", names(nl), value = TRUE)
+  expect_setequal(prob_cols, paste0("prob_", levels(d$y)))
+})
+
+test_that("nodelist.ranger prob_ columns hold each class's leaf share", {
+  skip_if_not_installed("ranger")
+
+  fx <- ranger_prob_fixture()
+  d <- fx$d
+  nl <- nodelist(fx$rp)
+  terminal <- predict(fx$rp, d, type = "terminalNodes")$predictions
+
+  for (tn in 1:3) {
+    ti <- ranger::treeInfo(fx$rp, tn)
+    nt <- nl[nl$treenum == tn & nl$is_leaf, ]
+    for (lv in levels(d$y)) {
+      share <- vapply(nt$name, function(node) {
+        mean(d$y[terminal[, tn] == node] == lv)
+      }, numeric(1))
+      expect_equal(nt[[paste0("prob_", lv)]], unname(share))
+      ti_col <- make.names(paste0("pred.", lv))
+      expect_identical(nl[[paste0("prob_", lv)]][nl$treenum == tn],
+                       ti[[ti_col]])
+    }
+    prob <- as.matrix(nt[, paste0("prob_", levels(d$y))])
+    best <- levels(d$y)[max.col(prob, ties.method = "first")]
+    expect_equal(nt$prediction, best)
+  }
+})
+
+test_that("nodelist.ranger probability forests skip an unused response level", {
+  skip_if_not_installed("ranger")
+
+  # "zz" is a level of the response that no row has, so the forest has
+  # three classes while levels(y) has four
+  set.seed(5)
+  y <- factor(sample(c("c-d", "a b", "1x"), 150, TRUE),
+              levels = c("zz", "c-d", "a b", "1x"))
+  d <- data.frame(y = y, x = stats::rnorm(150), z = stats::rnorm(150))
+  rp <- suppressWarnings(
+    ranger::ranger(y ~ ., d, num.trees = 2, max.depth = 3,
+                   probability = TRUE, replace = FALSE, sample.fraction = 1)
+  )
+  nl <- nodelist(rp)
+  terminal <- predict(rp, d, type = "terminalNodes")$predictions
+  seen <- c("c-d", "a b", "1x")
+
+  prob_cols <- grep("^prob_", names(nl), value = TRUE)
+  expect_setequal(prob_cols, paste0("prob_", seen))
+  expect_true(all(nl$prediction[nl$is_leaf] %in% seen))
+
+  for (tn in 1:2) {
+    nt <- nl[nl$treenum == tn & nl$is_leaf, ]
+    for (lv in seen) {
+      share <- vapply(nt$name, function(node) {
+        mean(d$y[terminal[, tn] == node] == lv)
+      }, numeric(1))
+      expect_equal(nt[[paste0("prob_", lv)]], unname(share))
+    }
+  }
+})
+
+test_that("nodelist.ranger split_point is the stored numeric threshold", {
+  skip_if_not_installed("ranger")
+
+  set.seed(21)
+  d <- data.frame(x = stats::rnorm(300), z = stats::runif(300))
+  d$y <- d$x + d$z + stats::rnorm(300)
+  rg <- ranger::ranger(y ~ ., d, num.trees = 5, max.depth = 4)
+  nl <- nodelist(rg)
+
+  for (tn in 1:5) {
+    ti <- ranger::treeInfo(rg, tn)
+    expect_type(ti$splitval, "double")
+    expect_identical(nl$split_point[nl$treenum == tn], ti$splitval)
+  }
+})
+
+test_that("nodelist.ranger split_point is the stored threshold on a partition-mode forest", {
+  skip_if_not_installed("ranger")
+
+  set.seed(3)
+  d <- data.frame(f = factor(sample(letters[1:5], 300, TRUE)),
+                  x = stats::rnorm(300))
+  d$y <- d$x + 3 * (d$f %in% c("a", "c")) + stats::rnorm(300)
+  rg <- ranger::ranger(y ~ ., d, num.trees = 5, max.depth = 4,
+                       respect.unordered.factors = "partition")
+  nl <- nodelist(rg)
+  n_numeric <- 0L
+
+  for (tn in 1:5) {
+    ti <- ranger::treeInfo(rg, tn)
+    expect_type(ti$splitval, "character")
+    nt <- nl[nl$treenum == tn, ]
+    stored <- rg$forest$split.values[[tn]][match(nt$name, ti$nodeID)]
+    is_x <- !nt$is_leaf & nt$split_var_name == "x"
+    is_f <- !nt$is_leaf & nt$split_var_name == "f"
+    n_numeric <- n_numeric + sum(is_x)
+    expect_identical(nt$split_point[is_x], stored[is_x])
+    expect_true(all(is.na(nt$split_point[is_f])))
+  }
+  expect_gt(n_numeric, 0L)
 })

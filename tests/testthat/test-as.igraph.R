@@ -504,3 +504,97 @@ test_that("as_tbl_graph.ranger returns a tbl_graph", {
   expect_s3_class(tg, "tbl_graph")
   expect_equal(igraph::components(tg)$no, 2)
 })
+
+ranger_single_leaf_fixture <- function() {
+  set.seed(7)
+  d <- data.frame(y = factor(c(rep("common", 58), rep("rare", 2))),
+                  x = rnorm(60))
+  rg <- ranger::ranger(y ~ x, d, num.trees = 30)
+  ti <- lapply(seq_len(30), function(tn) ranger::treeInfo(rg, tree = tn))
+  list(rg = rg, ti = ti)
+}
+
+test_that("as.igraph.ranger handles forests with single-leaf trees", {
+  skip_if_not_installed("ranger")
+  skip_if_not_installed("igraph")
+
+  fx <- ranger_single_leaf_fixture()
+  n_nodes <- vapply(fx$ti, nrow, integer(1))
+  single <- which(n_nodes == 1L)
+  expect_true(length(single) > 0L)
+  expect_true(any(n_nodes > 1L))
+
+  g <- igraph::as.igraph(fx$rg)
+
+  expect_equal(igraph::vcount(g), sum(n_nodes))
+  expect_equal(igraph::vcount(g), nrow(nodelist(fx$rg)))
+  expect_equal(igraph::components(g)$no, 30)
+  expect_setequal(igraph::V(g)$name,
+                  unlist(lapply(seq_len(30), function(tn) {
+                    paste0(tn, ".", fx$ti[[tn]]$nodeID)
+                  })))
+  isolated <- igraph::V(g)$name[igraph::degree(g) == 0]
+  expect_setequal(isolated, paste0(single, ".0"))
+  expect_equal(igraph::ecount(g),
+               2L * sum(vapply(fx$ti, function(t) sum(!t$terminal),
+                               integer(1))))
+})
+
+test_that("as.igraph.ranger handles forests of only single-leaf trees", {
+  skip_if_not_installed("ranger")
+  skip_if_not_installed("igraph")
+
+  set.seed(3)
+  rg <- ranger::ranger(y ~ x, data.frame(y = rep(1, 30), x = rnorm(30)),
+                       num.trees = 3)
+  expect_true(all(vapply(1:3, function(tn) {
+    nrow(ranger::treeInfo(rg, tree = tn)) == 1L
+  }, logical(1))))
+
+  g <- igraph::as.igraph(rg)
+  expect_equal(igraph::vcount(g), 3)
+  expect_equal(igraph::ecount(g), 0)
+  expect_equal(igraph::components(g)$no, 3)
+  expect_setequal(igraph::V(g)$name, c("1.0", "2.0", "3.0"))
+
+  g1 <- igraph::as.igraph(rg, treenum = 2)
+  expect_equal(igraph::vcount(g1), 1)
+  expect_equal(igraph::ecount(g1), 0)
+  expect_equal(igraph::V(g1)$name, "0")
+})
+
+test_that("as.igraph.ranger handles one requested single-leaf tree", {
+  skip_if_not_installed("ranger")
+  skip_if_not_installed("igraph")
+
+  fx <- ranger_single_leaf_fixture()
+  tn <- which(vapply(fx$ti, nrow, integer(1)) == 1L)[1]
+
+  g <- igraph::as.igraph(fx$rg, treenum = tn)
+  expect_equal(igraph::vcount(g), 1)
+  expect_equal(igraph::ecount(g), 0)
+  expect_equal(igraph::V(g)$name, "0")
+})
+
+test_that("as_tbl_graph.ranger handles single-leaf trees", {
+  skip_if_not_installed("ranger")
+  skip_if_not_installed("igraph")
+  skip_if_not_installed("tidygraph")
+
+  fx <- ranger_single_leaf_fixture()
+  n_nodes <- vapply(fx$ti, nrow, integer(1))
+  tg <- tidygraph::as_tbl_graph(fx$rg)
+  expect_s3_class(tg, "tbl_graph")
+  expect_equal(igraph::vcount(tg), sum(n_nodes))
+  expect_equal(igraph::components(tg)$no, 30)
+
+  tg1 <- tidygraph::as_tbl_graph(fx$rg, treenum = which(n_nodes == 1L)[1])
+  expect_equal(igraph::vcount(tg1), 1)
+
+  set.seed(3)
+  rg_leaf <- ranger::ranger(y ~ x, data.frame(y = rep(1, 30), x = rnorm(30)),
+                            num.trees = 3)
+  tg_leaf <- tidygraph::as_tbl_graph(rg_leaf)
+  expect_equal(igraph::vcount(tg_leaf), 3)
+  expect_equal(igraph::components(tg_leaf)$no, 3)
+})
