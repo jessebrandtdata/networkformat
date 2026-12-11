@@ -26,6 +26,7 @@ Imports:
     rlang,
     tidyselect
 Suggests:
+    callr,
     randomForest,
     ranger,
     tree,
