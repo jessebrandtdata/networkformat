@@ -1480,6 +1480,38 @@ test_that("nodelist.ranger prob_ columns hold each class's leaf share", {
   }
 })
 
+test_that("nodelist.ranger probability forests skip an unused response level", {
+  skip_if_not_installed("ranger")
+
+  # "zz" is a level of the response that no row has, so the forest has
+  # three classes while levels(y) has four
+  set.seed(5)
+  y <- factor(sample(c("c-d", "a b", "1x"), 150, TRUE),
+              levels = c("zz", "c-d", "a b", "1x"))
+  d <- data.frame(y = y, x = stats::rnorm(150), z = stats::rnorm(150))
+  rp <- suppressWarnings(
+    ranger::ranger(y ~ ., d, num.trees = 2, max.depth = 3,
+                   probability = TRUE, replace = FALSE, sample.fraction = 1)
+  )
+  nl <- nodelist(rp)
+  terminal <- predict(rp, d, type = "terminalNodes")$predictions
+  seen <- c("c-d", "a b", "1x")
+
+  prob_cols <- grep("^prob_", names(nl), value = TRUE)
+  expect_setequal(prob_cols, paste0("prob_", seen))
+  expect_true(all(nl$prediction[nl$is_leaf] %in% seen))
+
+  for (tn in 1:2) {
+    nt <- nl[nl$treenum == tn & nl$is_leaf, ]
+    for (lv in seen) {
+      share <- vapply(nt$name, function(node) {
+        mean(d$y[terminal[, tn] == node] == lv)
+      }, numeric(1))
+      expect_equal(nt[[paste0("prob_", lv)]], unname(share))
+    }
+  }
+})
+
 test_that("nodelist.ranger split_point is the stored numeric threshold", {
   skip_if_not_installed("ranger")
 
