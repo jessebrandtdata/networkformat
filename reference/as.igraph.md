@@ -56,7 +56,8 @@ as.igraph(x, treenum = NULL, ...)
 An [`igraph`](https://r.igraph.org/reference/aaa-igraph-package.html)
 object. For `randomForest` and `ranger` with multiple trees, the graph
 contains disconnected components (one per tree), vertices named
-`"<treenum>.<node>"`, and a `treenum` vertex/edge attribute.
+`"<treenum>.<node>"`, and a `treenum` vertex/edge attribute. A
+single-leaf tree (no split) is one isolated vertex.
 
 ## Examples
 

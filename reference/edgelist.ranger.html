@@ -92,8 +92,12 @@ split rule, so code written for one engine works with the other.</p>
       <code>input_object$forest$independent.variable.names</code></p></dd>
 
     <dt>split_point</dt>
-<dd><p>Split threshold: values <code>&lt;=</code> go left
-      (<code>NA</code> for unordered factor partition splits)</p></dd>
+<dd><p>Split threshold, the double ranger stores (at
+      full precision): values <code>&lt;=</code> go left.  For
+      factor and character predictors it is a position in
+      <code>input_object$forest$covariate.levels[[&lt;variable&gt;]]</code> (levels
+      at positions <code>&lt;=</code> it go left; <code>label</code> names them).
+      <code>NA</code> for unordered factor partition splits</p></dd>
 
     <dt>prediction</dt>
 <dd><p>Prediction at the child node (<code>NA</code> for
@@ -112,7 +116,8 @@ split rule, so code written for one engine works with the other.</p>
 
     <dt>label</dt>
 <dd><p>Split rule for the edge, e.g.
-      <code>"Petal.Width &lt;= 0.8"</code></p></dd>
+      <code>"Petal.Width &lt;= 0.8"</code>, or for a factor threshold split the
+      levels taking the edge, e.g. <code>"f in b, d"</code></p></dd>
 
 
 </dl></div>
@@ -120,6 +125,10 @@ split rule, so code written for one engine works with the other.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Node IDs are ranger's own 0-based <code>nodeID</code> values (the root is
 <code>0</code>), the same IDs <code>predict(type = "terminalNodes")</code> returns.</p>
+<p>A tree that is a single leaf (no split, common in imbalanced
+classification and for a constant response) contributes no rows.  When
+every requested tree is a single leaf the result is a zero-row data.frame
+with the usual columns.</p>
 <p>Unordered factor splits grown with
 <code>respect.unordered.factors = "partition"</code> have no numeric threshold:
 <code>split_point</code> is <code>NA</code> and <code>label</code> carries ranger's
@@ -127,6 +136,17 @@ split rule, so code written for one engine works with the other.</p>
 level positions (in the original level order) sent to the right child.
 The right edge reads <code>"&lt;var&gt; in &lt;levels&gt;"</code> and the left edge
 <code>"&lt;var&gt; not in &lt;levels&gt;"</code>.</p>
+<p>Every other split on a factor or character predictor (ordered factors,
+and unordered factors grown with <code>respect.unordered.factors =
+"ignore"</code> or <code>"order"</code>) is a threshold on level positions in
+<code>input_object$forest$covariate.levels[[&lt;variable&gt;]]</code>, which in
+<code>"order"</code> mode is ranger's own reordering of the levels, not
+<code><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels()</a></code> of the data.  <code>split_point</code> keeps ranger's
+threshold on those positions, and <code>label</code> names the levels that
+take each edge, comma-separated in <code>covariate.levels</code> order:
+<code>"&lt;var&gt; in b, d"</code> on the left edge and <code>"&lt;var&gt; in e, c, a"</code> on
+the right.  Numeric and logical predictors are labelled
+<code>"&lt;var&gt; &lt;= &lt;threshold&gt;"</code> and <code>"&lt;var&gt; &gt; &lt;threshold&gt;"</code>.</p>
     </div>
 
     <div class="section level2">

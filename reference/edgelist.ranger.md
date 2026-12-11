@@ -49,8 +49,11 @@ A data.frame with the following columns:
 
 - split_point:
 
-  Split threshold: values `<=` go left (`NA` for unordered factor
-  partition splits)
+  Split threshold, the double ranger stores (at full precision): values
+  `<=` go left. For factor and character predictors it is a position in
+  `input_object$forest$covariate.levels[[<variable>]]` (levels at
+  positions `<=` it go left; `label` names them). `NA` for unordered
+  factor partition splits
 
 - prediction:
 
@@ -72,12 +75,18 @@ A data.frame with the following columns:
 
 - label:
 
-  Split rule for the edge, e.g. `"Petal.Width <= 0.8"`
+  Split rule for the edge, e.g. `"Petal.Width <= 0.8"`, or for a factor
+  threshold split the levels taking the edge, e.g. `"f in b, d"`
 
 ## Details
 
 Node IDs are ranger's own 0-based `nodeID` values (the root is `0`), the
 same IDs `predict(type = "terminalNodes")` returns.
+
+A tree that is a single leaf (no split, common in imbalanced
+classification and for a constant response) contributes no rows. When
+every requested tree is a single leaf the result is a zero-row
+data.frame with the usual columns.
 
 Unordered factor splits grown with
 `respect.unordered.factors = "partition"` have no numeric threshold:
@@ -85,6 +94,18 @@ Unordered factor splits grown with
 verbatim, a comma-separated list of the factor level positions (in the
 original level order) sent to the right child. The right edge reads
 `"<var> in <levels>"` and the left edge `"<var> not in <levels>"`.
+
+Every other split on a factor or character predictor (ordered factors,
+and unordered factors grown with `respect.unordered.factors = "ignore"`
+or `"order"`) is a threshold on level positions in
+`input_object$forest$covariate.levels[[<variable>]]`, which in `"order"`
+mode is ranger's own reordering of the levels, not
+[`levels()`](https://rdrr.io/r/base/levels.html) of the data.
+`split_point` keeps ranger's threshold on those positions, and `label`
+names the levels that take each edge, comma-separated in
+`covariate.levels` order: `"<var> in b, d"` on the left edge and
+`"<var> in e, c, a"` on the right. Numeric and logical predictors are
+labelled `"<var> <= <threshold>"` and `"<var> > <threshold>"`.
 
 ## Examples
 

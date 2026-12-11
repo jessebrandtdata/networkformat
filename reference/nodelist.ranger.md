@@ -7,6 +7,7 @@ The columns match
 [`nodelist.randomForest`](https://jessebrandtdata.github.io/networkformat/reference/nodelist.randomForest.md).
 Node IDs match the `from`/`to` values produced by
 [`edgelist.ranger`](https://jessebrandtdata.github.io/networkformat/reference/edgelist.ranger.md).
+A single-leaf tree (no split) contributes its one leaf row.
 
 ## Usage
 
@@ -55,8 +56,11 @@ columns:
 
 - split_point:
 
-  Split threshold (`NA` for leaves and for unordered factor partition
-  splits)
+  Split threshold, the double ranger stores at full precision (`NA` for
+  leaves and for unordered factor partition splits). For factor and
+  character predictors it is a position in
+  `input_object$forest$covariate.levels[[<variable>]]`; see
+  [`edgelist.ranger`](https://jessebrandtdata.github.io/networkformat/reference/edgelist.ranger.md)
 
 - prediction:
 
@@ -70,13 +74,19 @@ columns:
 
 - label:
 
-  Display label: `"<var>\n<= <threshold>"` for numeric splits, the
-  variable name for partition splits, the prediction for leaves
+  Display label: `"<var>\n<= <threshold>"` for numeric and logical
+  splits, the variable name for splits on factor and character
+  predictors (the edge labels name the levels), the prediction for
+  leaves
 
 - prob\_\*:
 
   (probability forests only) Class probability at each leaf, one column
-  per class
+  per class, named `"prob_"` followed by the class label as it appears
+  in [`levels()`](https://rdrr.io/r/base/levels.html) of the response
+  (`"prob_a b"` for class `"a b"`; select such columns with `[[`).
+  `prediction` is the class with the highest probability, the first
+  column on ties
 
 ## Examples
 
