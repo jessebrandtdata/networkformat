@@ -8,6 +8,8 @@
 [![R-CMD-check](https://github.com/jessebrandtdata/networkformat/actions/workflows/r.yml/badge.svg)](https://github.com/jessebrandtdata/networkformat/actions/workflows/r.yml)
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![CRAN
+status](https://www.r-pkg.org/badges/version/networkformat)](https://CRAN.R-project.org/package=networkformat)
 <!-- badges: end -->
 
 **networkformat** converts R objects into network edgelist/nodelist
@@ -22,6 +24,10 @@ Full documentation at
 ## Installation
 
 ``` r
+# from CRAN
+install.packages("networkformat")
+
+# development version from GitHub
 # install.packages("devtools")
 devtools::install_github("jessebrandtdata/networkformat")
 ```
