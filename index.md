@@ -13,6 +13,10 @@ Full documentation at
 
 ``` r
 
+# from CRAN
+install.packages("networkformat")
+
+# development version from GitHub
 # install.packages("devtools")
 devtools::install_github("jessebrandtdata/networkformat")
 ```
