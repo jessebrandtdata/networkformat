@@ -65,7 +65,7 @@ columns:
 
 - label:
 
-  Display label: `"<var>\n< <threshold>"` for internal nodes, predicted
+  Display label: `"<var>\n<= <threshold>"` for internal nodes, predicted
   class name (classification) or numeric value (regression) for leaves
 
 ## Examples

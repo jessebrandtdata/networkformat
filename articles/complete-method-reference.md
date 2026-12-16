@@ -395,12 +395,12 @@ library(igraph)
 #>     union
 g <- as.igraph(tr)
 g
-#> IGRAPH f647f0c DN-- 11 10 -- 
+#> IGRAPH c82a08c DN-- 11 10 -- 
 #> + attr: name (v/c), var (v/c), n (v/n), dev (v/n), yval (v/c), is_leaf
 #> | (v/l), depth (v/n), dev_improvement (v/n), prob_setosa (v/n),
 #> | prob_versicolor (v/n), prob_virginica (v/n), label (v/c), label
 #> | (e/c), split_var (e/c), split_op (e/c), split_point (e/n)
-#> + edges from f647f0c (vertex names):
+#> + edges from c82a08c (vertex names):
 #>  [1] 1 ->2  1 ->3  3 ->6  6 ->12 12->24 12->25 6 ->13 3 ->7  7 ->14 7 ->15
 ```
 
@@ -637,28 +637,28 @@ nodelist(rf, treenum = 1)
 #> 19   19    TRUE        NA           <NA>          NA          2       1
 #> 20   20    TRUE        NA           <NA>          NA          3       1
 #> 21   21    TRUE        NA           <NA>          NA          2       1
-#>                   label
-#> 1  Sepal.Length\n< 5.75
-#> 2  Petal.Length\n< 2.45
-#> 3  Petal.Length\n< 4.75
-#> 4                setosa
-#> 5  Petal.Length\n< 4.35
-#> 6    Sepal.Width\n< 3.7
-#> 7   Sepal.Width\n< 2.75
-#> 8            versicolor
-#> 9    Petal.Width\n< 1.5
-#> 10           versicolor
-#> 11               setosa
-#> 12   Petal.Width\n< 1.7
-#> 13            virginica
-#> 14           versicolor
-#> 15            virginica
-#> 16 Petal.Length\n< 5.05
-#> 17            virginica
-#> 18 Sepal.Length\n< 6.15
-#> 19           versicolor
-#> 20            virginica
-#> 21           versicolor
+#>                    label
+#> 1  Sepal.Length\n<= 5.75
+#> 2  Petal.Length\n<= 2.45
+#> 3  Petal.Length\n<= 4.75
+#> 4                 setosa
+#> 5  Petal.Length\n<= 4.35
+#> 6    Sepal.Width\n<= 3.7
+#> 7   Sepal.Width\n<= 2.75
+#> 8             versicolor
+#> 9    Petal.Width\n<= 1.5
+#> 10            versicolor
+#> 11                setosa
+#> 12   Petal.Width\n<= 1.7
+#> 13             virginica
+#> 14            versicolor
+#> 15             virginica
+#> 16 Petal.Length\n<= 5.05
+#> 17             virginica
+#> 18 Sepal.Length\n<= 6.15
+#> 19            versicolor
+#> 20             virginica
+#> 21            versicolor
 ```
 
 ### as.igraph
@@ -669,12 +669,12 @@ Single tree:
 
 g <- as.igraph(rf, treenum = 1)
 g
-#> IGRAPH b29b565 DN-- 21 20 -- 
+#> IGRAPH 449069d DN-- 21 20 -- 
 #> + attr: name (v/c), is_leaf (v/l), split_var (v/n), split_var_name
 #> | (v/c), split_point (v/n), prediction (v/n), treenum (v/n), label
 #> | (v/c), split_var (e/n), split_point (e/n), prediction (e/n),
 #> | direction (e/c), treenum (e/n), split_var_name (e/c)
-#> + edges from b29b565 (vertex names):
+#> + edges from 449069d (vertex names):
 #>  [1] 1 ->2  2 ->4  3 ->6  5 ->8  6 ->10 7 ->12 9 ->14 12->16 16->18 18->20
 #> [11] 1 ->3  2 ->5  3 ->7  5 ->9  6 ->11 7 ->13 9 ->15 12->17 16->19 18->21
 ```
@@ -774,14 +774,14 @@ nodelist(rp)
 
 g <- as.igraph(rp)
 g
-#> IGRAPH 47b9b98 DN-- 5 4 -- 
+#> IGRAPH 0d78cf0 DN-- 5 4 -- 
 #> + attr: name (v/c), var (v/c), n (v/n), dev (v/n), yval (v/c), is_leaf
 #> | (v/l), depth (v/n), wt (v/n), complexity (v/n), ncompete (v/n),
 #> | nsurrogate (v/n), dev_improvement (v/n), n_setosa (v/n), n_versicolor
 #> | (v/n), n_virginica (v/n), prob_setosa (v/n), prob_versicolor (v/n),
 #> | prob_virginica (v/n), nodeprob (v/n), label (v/c), label (e/c),
 #> | split_var (e/c), split_op (e/c), split_point (e/n)
-#> + edges from 47b9b98 (vertex names):
+#> + edges from 0d78cf0 (vertex names):
 #> [1] 1->2 1->3 3->6 3->7
 ```
 
@@ -900,13 +900,13 @@ nodelist(gb, treenum = 1)
 
 g <- as.igraph(gb, treenum = 1)
 g
-#> IGRAPH ff47c1b DN-- 7 6 -- 
+#> IGRAPH 9ed2d14 DN-- 7 6 -- 
 #> + attr: name (v/c), is_leaf (v/l), split_var (v/n), split_var_name
 #> | (v/c), split_point (v/n), prediction (v/n), error_reduction (v/n),
 #> | weight (v/n), treenum (v/n), label (v/c), split_var (e/n),
 #> | split_point (e/n), prediction (e/n), treenum (e/n), split_var_name
 #> | (e/c)
-#> + edges from ff47c1b (vertex names):
+#> + edges from 9ed2d14 (vertex names):
 #> [1] 0->1 1->2 5->6 0->5 1->3 5->7
 ```
 
@@ -1050,11 +1050,11 @@ nodelist(xg, treenum = 1)
 
 g <- as.igraph(xg, treenum = 1)
 g
-#> IGRAPH 8efb2e7 DN-- 3 2 -- 
+#> IGRAPH b612b1e DN-- 3 2 -- 
 #> + attr: name (v/c), is_leaf (v/l), feature (v/c), split (v/n), quality
 #> | (v/n), cover (v/n), missing (v/c), treenum (v/n), label (v/c),
 #> | feature (e/c), split (e/n), quality (e/n), cover (e/n), treenum (e/n)
-#> + edges from 8efb2e7 (vertex names):
+#> + edges from b612b1e (vertex names):
 #> [1] 0-0->0-1 0-0->0-2
 ```
 

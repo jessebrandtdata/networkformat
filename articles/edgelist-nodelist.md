@@ -244,16 +244,16 @@ rf_nodes
 #> 7    7    TRUE        NA           <NA>          NA          3       1
 #> 8    8    TRUE        NA           <NA>          NA          2       1
 #> 9    9    TRUE        NA           <NA>          NA          3       1
-#>                 label
-#> 1 Petal.Length\n< 2.6
-#> 2              setosa
-#> 3 Petal.Width\n< 1.65
-#> 4   Petal.Length\n< 5
-#> 5 Petal.Width\n< 1.75
-#> 6          versicolor
-#> 7           virginica
-#> 8          versicolor
-#> 9           virginica
+#>                  label
+#> 1 Petal.Length\n<= 2.6
+#> 2               setosa
+#> 3 Petal.Width\n<= 1.65
+#> 4   Petal.Length\n<= 5
+#> 5 Petal.Width\n<= 1.75
+#> 6           versicolor
+#> 7            virginica
+#> 8           versicolor
+#> 9            virginica
 ```
 
 Columns:
