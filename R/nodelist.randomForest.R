@@ -28,7 +28,7 @@
 #'     \item{prediction}{Predicted value (numeric for regression, integer
 #'       class index for classification)}
 #'     \item{treenum}{Integer identifying which tree the node belongs to}
-#'     \item{label}{Display label: \code{"<var>\\n< <threshold>"} for
+#'     \item{label}{Display label: \code{"<var>\\n<= <threshold>"} for
 #'       internal nodes, predicted class name (classification) or numeric
 #'       value (regression) for leaves}
 #'   }
@@ -79,14 +79,15 @@ nodelist.randomForest <- function(input_object, treenum = NULL, ...) {
 
     # Detect categorical splits: ncat > 1 means the variable is a factor.
     # For categorical splits the "split point" is a category-encoding value,
-    # not a numeric threshold, so the label omits the "< threshold" form.
+    # not a numeric threshold, so the label omits the "<= threshold" form.
+    # randomForest sends values <= the split point to the left daughter.
     ncat <- input_object$forest$ncat
     is_categorical <- !is_leaf & ncat[pmax(split_var, 1L)] > 1L
 
     internal_label <- ifelse(
       is_categorical,
       split_var_name,
-      paste0(split_var_name, "\n< ", round(tree_df$`split point`, 2))
+      paste0(split_var_name, "\n<= ", round(tree_df$`split point`, 2))
     )
 
     data.frame(

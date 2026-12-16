@@ -351,12 +351,38 @@ test_that("nodelist.randomForest label column exists", {
 
   # Internal node labels include variable name and threshold
   internal <- nl[!nl$is_leaf, ]
-  expect_true(all(grepl("\n< ", internal$label)))
+  expect_true(all(grepl("\n<= ", internal$label)))
   expect_true(all(startsWith(internal$label, internal$split_var_name)))
 
   # Leaf nodes should have class name as label (not numeric index)
   leaves <- nl[nl$is_leaf, ]
   expect_true(all(leaves$label %in% levels(iris$Species)))
+})
+
+test_that("nodelist.randomForest label matches the side a tied value takes", {
+  skip_if_not_installed("randomForest")
+
+  set.seed(12)
+  rf <- randomForest::randomForest(Species ~ ., data = iris, ntree = 1)
+  nl <- nodelist(rf)
+  el <- edgelist(rf)
+  root <- nl[nl$name == 1, ]
+  left_child <- el$to[el$from == 1 & el$direction == "left"]
+
+  # a flower whose root-split variable equals the split point exactly
+  x <- iris[1, 1:4]
+  x[[root$split_var_name]] <- root$split_point
+  landed <- attr(predict(rf, x, nodes = TRUE), "nodes")[1, 1]
+
+  # walk down from the left child: the terminal node must be under it
+  subtree <- left_child
+  repeat {
+    kids <- el$to[el$from %in% subtree]
+    if (all(kids %in% subtree)) break
+    subtree <- union(subtree, kids)
+  }
+  expect_true(landed %in% subtree)
+  expect_match(root$label, "\n<= ", fixed = TRUE)
 })
 
 # --- nodelist.randomForest treenum tests ---

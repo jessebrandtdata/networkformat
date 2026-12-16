@@ -1,5 +1,13 @@
 # networkformat (development version)
 
+## Bug fixes
+
+* `nodelist()` on a `randomForest` labels numeric splits `"<var>\n<= <threshold>"`
+  instead of `"<var>\n< <threshold>"`. randomForest sends a value equal to
+  the split point to the left daughter, so the old label put ties on the
+  wrong side. `split_point` and the edgelist's `direction` were already
+  correct.
+
 ## Features
 
 * `ranger` forests are supported: `edgelist()`, `nodelist()`, `as.igraph()`
